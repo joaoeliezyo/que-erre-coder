@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="500"
+   height="600"
+   viewBox="0 0 132.29166 158.75021"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
+   sodipodi:docname="carta.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#505050"
+     bordercolor="#eeeeee"
+     borderopacity="1"
+     inkscape:showpageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#505050"
+     inkscape:document-units="px"
+     inkscape:zoom="1.1363904"
+     inkscape:cx="309.7527"
+     inkscape:cy="283.35332"
+     inkscape:window-width="1920"
+     inkscape:window-height="1129"
+     inkscape:window-x="-8"
+     inkscape:window-y="1072"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Camada 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       style="display:inline;fill:#ffffff;fill-opacity:1;stroke:#e6e6e6;stroke-width:1.05833;stroke-linecap:round;stroke-dasharray:none;stroke-opacity:1"
+       id="rect11692"
+       width="96.305939"
+       height="116.10573"
+       x="17.992861"
+       y="5.0604973"
+       ry="5.8607216"
+       rx="5.0688286"
+       inkscape:export-filename="Modelo.png"
+       inkscape:export-xdpi="96"
+       inkscape:export-ydpi="96"
+       inkscape:label="folha" />
+    <rect
+       style="display:inline;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:2.16958;stroke-linecap:round;stroke-dasharray:none"
+       id="rect13"
+       width="83.740746"
+       height="83.74073"
+       x="24.275457"
+       y="11.753723"
+       inkscape:label="qr-area" />
+    <path
+       id="rect14"
+       style="fill:#000000;fill-opacity:1;stroke:none;stroke-width:2.16958;stroke-linecap:round;stroke-dasharray:none"
+       d="m 18.111268,80.88237 -8.068759,7.210403 c 0,0 -1.888781,1.71715 -1.888781,5.20796 0,3.4908 0.114723,22.890067 0.114723,22.890067 h 0.02487 v 35.25677 a 4.5052392,3.4948923 0 0 0 4.50514,3.49541 H 119.62036 a 4.40291,3.4155115 0 0 0 4.40285,-3.41583 v -35.33635 0 c 0,0 0.11472,-19.399267 0.11472,-22.890067 0,-3.49081 -1.88878,-5.20796 -1.88878,-5.20796 L 114.18039,80.88237 V 98.679733 L 78.514341,116.14429 h -0.10334 l -8.81084,-5.08704 a 6.7813028,6.7813028 0 0 0 -6.78098,0 l -8.810834,5.08704 H 53.776334 L 18.110289,98.679733 Z"
+       inkscape:label="envelope" />
+    <path
+       style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#b3b3b3;stroke-width:0.264583;stroke-linecap:round;enable-background:accumulate;stop-color:#000000"
+       d="m 114.22262,97.596133 c -0.27287,-0.0913 0.92639,-1.00121 -1.19253,0.26021 L 78.609965,115.02738 c -0.46988,0.23442 -1.02227,0.21854 -1.47796,-0.0424 l -6.11228,-3.49954 c -1.67933,-0.96155 -4.29948,-2.02491 -6.57791,-1.43351 -3.40759,0.88453 -6.20019,3.27287 -9.425779,4.8333 -0.291386,0.14097 -1.418961,0.12248 -1.776122,-0.0532 L 19.386189,98.177233 c -0.537554,-0.26437 -1.794616,-1.29741 -1.452113,0.49453 0.112474,0.58841 -0.10369,1.18766 0.494533,1.452107 l 33.853752,16.65481 c 1.134903,0.5583 2.473642,0.64241 3.678846,0.0594 3.532658,-1.70897 6.305868,-3.98012 9.025278,-4.68603 1.01719,-0.26403 3.6612,0.47553 4.95525,1.21647 l 6.1123,3.49954 c 1.08297,0.62008 2.40763,0.65784 3.52433,0.10075 L 113.99902,99.797783 c 0.53618,-0.26752 0.49088,-0.59537 0.22326,-1.13149 -0.12854,-0.25731 0.27318,-0.97909 0,-1.07021 z"
+       id="path5"
+       sodipodi:nodetypes="cccscssccscccsccccsc"
+       inkscape:label="sombra" />
+    <rect
+       style="fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.05833;stroke-linecap:round;stroke-dasharray:none;stroke-opacity:1"
+       id="rect20"
+       width="95.813675"
+       height="24.263926"
+       x="18.238993"
+       y="122.08028"
+       inkscape:label="text-area" />
+  </g>
+</svg>

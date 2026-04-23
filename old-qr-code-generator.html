@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface-2: #1a2235;
+  --surface-3: #232d42;
+  --border: #2a3654;
+  --text: #e8ecf4;
+  --text-muted: #7a8baa;
+  --accent: #3b82f6;
+  --accent-glow: rgba(59, 130, 246, 0.25);
+  --radius: 12px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app-header {
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(59,130,246,0.06) 0%, transparent 100%);
+}
+
+.app-header svg { width: 32px; height: 32px; }
+
+.app-header h1 {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #3b82f6, #60a5fa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.app-header span {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  min-height: calc(100vh - 73px);
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .preview-panel { order: -1; min-height: 400px; }
+}
+
+/* SIDEBAR */
+.sidebar {
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  max-height: calc(100vh - 73px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
+}
+
+.section {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.input-group { margin-bottom: 14px; }
+.input-group:last-child { margin-bottom: 0; }
+
+.input-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.input-group input[type="text"],
+.input-group input[type="url"],
+.input-group textarea {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-group input:focus,
+.input-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.input-group textarea { resize: vertical; min-height: 70px; }
+
+/* Color picker row */
+.color-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.color-field { flex: 1; }
+.color-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.color-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 10px 4px 4px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.color-input-wrap:hover { border-color: var(--accent); }
+
+.color-input-wrap input[type="color"] {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+}
+
+.color-input-wrap input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-input-wrap input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; }
+
+.color-input-wrap .hex {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  color: var(--text);
+  min-width: 60px;
+}
+
+/* Shape selector */
+.shape-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.shape-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.shape-btn:hover { border-color: var(--accent); color: var(--text); }
+.shape-btn.active {
+  border-color: var(--accent);
+  background: rgba(59,130,246,0.1);
+  color: var(--text);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.shape-btn svg { width: 28px; height: 28px; }
+
+/* Range slider */
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.range-wrap input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  outline: none;
+}
+
+.range-wrap input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 8px var(--accent-glow);
+  cursor: pointer;
+}
+
+.range-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  color: var(--text);
+  min-width: 32px;
+  text-align: right;
+}
+
+/* Image upload */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.upload-zone:hover {
+  border-color: var(--accent);
+  background: rgba(59,130,246,0.04);
+}
+
+.upload-zone.has-image { border-style: solid; border-color: var(--accent); }
+
+.upload-zone svg { margin-bottom: 8px; opacity: 0.5; }
+.upload-zone p { font-size: 13px; color: var(--text-muted); }
+.upload-zone input { display: none; }
+
+.upload-zone .preview-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  margin-bottom: 8px;
+}
+
+.upload-zone .remove-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(239,68,68,0.9);
+  border: none;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Finder pattern style */
+.finder-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+/* PREVIEW PANEL */
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(59,130,246,0.05) 0%, transparent 50%),
+    radial-gradient(circle at 70% 80%, rgba(99,102,241,0.04) 0%, transparent 50%),
+    var(--bg);
+  position: relative;
+}
+
+.qr-canvas-wrap {
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow:
+    0 4px 24px rgba(0,0,0,0.3),
+    0 0 60px rgba(59,130,246,0.08);
+  transition: all 0.3s;
+  position: relative;
+}
+
+#qr-canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.download-bar {
+  display: flex;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.btn-download {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+.btn-primary:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px var(--accent-glow);
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-3);
+  transform: translateY(-1px);
+}
+
+/* Checkbox */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.checkbox-row input { display: none; }
+
+.check-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.checkbox-row input:checked + .check-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.checkbox-row input:checked + .check-box::after {
+  content: '✓';
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Error correction select */
+select {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a8baa'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* Finder color separate */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.toggle-switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+}
+
+.toggle-switch.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.toggle-switch.active::after { transform: translateX(20px); }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <svg viewBox="0 0 32 32" fill="none">
+    <rect x="2" y="2" width="10" height="10" rx="2" stroke="#3b82f6" stroke-width="2.5"/>
+    <rect x="20" y="2" width="10" height="10" rx="2" stroke="#3b82f6" stroke-width="2.5"/>
+    <rect x="2" y="20" width="10" height="10" rx="2" stroke="#3b82f6" stroke-width="2.5"/>
+    <rect x="22" y="22" width="4" height="4" rx="1" fill="#60a5fa"/>
+    <rect x="14" y="14" width="4" height="4" rx="1" fill="#3b82f6"/>
+  </svg>
+  <h1>QR Studio</h1>
+  <span>Gerador Avançado</span>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <!-- CONTEÚDO -->
+    <div class="section">
+      <div class="section-title">Conteúdo</div>
+      <div class="input-group">
+        <label>Texto ou URL</label>
+        <textarea id="qr-text" placeholder="https://exemplo.com">https://exemplo.com</textarea>
+      </div>
+      <div class="input-group">
+        <label>Correção de Erro</label>
+        <select id="ec-level">
+          <option value="L">Baixa (L) — 7%</option>
+          <option value="M" selected>Média (M) — 15%</option>
+          <option value="Q">Quartil (Q) — 25%</option>
+          <option value="H">Alta (H) — 30%</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- FORMATO DOS MÓDULOS -->
+    <div class="section">
+      <div class="section-title">Formato dos Módulos</div>
+      <div class="shape-options" id="dot-shape-options">
+        <button class="shape-btn active" data-shape="square" title="Quadrado">
+          <svg viewBox="0 0 28 28"><rect x="4" y="4" width="20" height="20" rx="1" fill="currentColor"/></svg>
+          Quadrado
+        </button>
+        <button class="shape-btn" data-shape="rounded" title="Arredondado">
+          <svg viewBox="0 0 28 28"><rect x="4" y="4" width="20" height="20" rx="6" fill="currentColor"/></svg>
+          Arredondado
+        </button>
+        <button class="shape-btn" data-shape="circle" title="Círculo">
+          <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="currentColor"/></svg>
+          Círculo
+        </button>
+        <button class="shape-btn" data-shape="diamond" title="Diamante">
+          <svg viewBox="0 0 28 28"><rect x="5" y="5" width="14" height="14" rx="1" transform="rotate(45 14 14)" fill="currentColor"/></svg>
+          Diamante
+        </button>
+        <button class="shape-btn" data-shape="star" title="Estrela">
+          <svg viewBox="0 0 28 28"><polygon points="14,4 16.5,11 24,11 18,15.5 20,23 14,19 8,23 10,15.5 4,11 11.5,11" fill="currentColor"/></svg>
+          Estrela
+        </button>
+        <button class="shape-btn" data-shape="hexagon" title="Hexágono">
+          <svg viewBox="0 0 28 28"><polygon points="14,3 24,9 24,19 14,25 4,19 4,9" fill="currentColor"/></svg>
+          Hexágono
+        </button>
+      </div>
+    </div>
+
+    <!-- CORES -->
+    <div class="section">
+      <div class="section-title">Cores</div>
+      <div class="color-row" style="margin-bottom:14px">
+        <div class="color-field">
+          <label>Módulos (frente)</label>
+          <div class="color-input-wrap">
+            <input type="color" id="fg-color" value="#0a1a3f">
+            <span class="hex" id="fg-hex">#0a1a3f</span>
+          </div>
+        </div>
+        <div class="color-field">
+          <label>Fundo</label>
+          <div class="color-input-wrap">
+            <input type="color" id="bg-color" value="#ffffff">
+            <span class="hex" id="bg-hex">#ffffff</span>
+          </div>
+        </div>
+      </div>
+
+      <label class="checkbox-row" style="margin-bottom: 14px;">
+        <input type="checkbox" id="use-gradient">
+        <span class="check-box"></span>
+        Usar gradiente nos módulos
+      </label>
+
+      <div id="gradient-opts" style="display:none;">
+        <div class="color-row" style="margin-bottom:14px">
+          <div class="color-field">
+            <label>Cor Inicial</label>
+            <div class="color-input-wrap">
+              <input type="color" id="grad-start" value="#0a1a3f">
+              <span class="hex" id="grad-start-hex">#0a1a3f</span>
+            </div>
+          </div>
+          <div class="color-field">
+            <label>Cor Final</label>
+            <div class="color-input-wrap">
+              <input type="color" id="grad-end" value="#2563eb">
+              <span class="hex" id="grad-end-hex">#2563eb</span>
+            </div>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Direção do gradiente</label>
+          <div class="range-wrap">
+            <input type="range" id="grad-angle" min="0" max="360" value="135">
+            <span class="range-val" id="grad-angle-val">135°</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <label style="font-size:13px;color:var(--text-muted);">Cor separada para marcadores</label>
+        <div class="toggle-switch" id="toggle-finder-color"></div>
+      </div>
+
+      <div id="finder-color-opts" style="display:none;">
+        <div class="color-row" style="margin-bottom:14px">
+          <div class="color-field">
+            <label>Borda externa</label>
+            <div class="color-input-wrap">
+              <input type="color" id="finder-outer-color" value="#0a1a3f">
+              <span class="hex" id="finder-outer-hex">#0a1a3f</span>
+            </div>
+          </div>
+          <div class="color-field">
+            <label>Centro interno</label>
+            <div class="color-input-wrap">
+              <input type="color" id="finder-inner-color" value="#2563eb">
+              <span class="hex" id="finder-inner-hex">#2563eb</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MARCADORES (FINDER PATTERNS) -->
+    <div class="section">
+      <div class="section-title">Formato dos Marcadores</div>
+      <div class="input-group">
+        <label>Borda externa</label>
+        <div class="shape-options finder-options" id="finder-outer-shape">
+          <button class="shape-btn active" data-shape="square">
+            <svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="1" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+            Quadrado
+          </button>
+          <button class="shape-btn" data-shape="rounded">
+            <svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="6" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+            Arredondado
+          </button>
+          <button class="shape-btn" data-shape="circle">
+            <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+            Círculo
+          </button>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Centro interno</label>
+        <div class="shape-options finder-options" id="finder-inner-shape">
+          <button class="shape-btn active" data-shape="square">
+            <svg viewBox="0 0 28 28"><rect x="7" y="7" width="14" height="14" rx="1" fill="currentColor"/></svg>
+            Quadrado
+          </button>
+          <button class="shape-btn" data-shape="rounded">
+            <svg viewBox="0 0 28 28"><rect x="7" y="7" width="14" height="14" rx="5" fill="currentColor"/></svg>
+            Arredondado
+          </button>
+          <button class="shape-btn" data-shape="circle">
+            <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="7" fill="currentColor"/></svg>
+            Círculo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAMANHO / MARGEM -->
+    <div class="section">
+      <div class="section-title">Tamanho</div>
+      <div class="input-group">
+        <label>Tamanho (px)</label>
+        <div class="range-wrap">
+          <input type="range" id="qr-size" min="200" max="800" value="400" step="50">
+          <span class="range-val" id="qr-size-val">400</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Margem (módulos)</label>
+        <div class="range-wrap">
+          <input type="range" id="qr-margin" min="0" max="6" value="2">
+          <span class="range-val" id="qr-margin-val">2</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMAGEM CENTRAL -->
+    <div class="section">
+      <div class="section-title">Imagem Central</div>
+      <div class="upload-zone" id="upload-zone">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <p>Clique ou arraste uma imagem</p>
+        <input type="file" id="logo-input" accept="image/*">
+      </div>
+      <div class="input-group" style="margin-top:14px">
+        <label>Tamanho da imagem (%)</label>
+        <div class="range-wrap">
+          <input type="range" id="logo-size" min="10" max="40" value="25">
+          <span class="range-val" id="logo-size-val">25%</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Padding da imagem (px)</label>
+        <div class="range-wrap">
+          <input type="range" id="logo-padding" min="0" max="20" value="8">
+          <span class="range-val" id="logo-padding-val">8</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Borda da imagem (raio px)</label>
+        <div class="range-wrap">
+          <input type="range" id="logo-radius" min="0" max="50" value="10">
+          <span class="range-val" id="logo-radius-val">10</span>
+        </div>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="logo-bg-transparent">
+        <span class="check-box"></span>
+        Fundo transparente (sem padding)
+      </label>
+    </div>
+  </aside>
+
+  <main class="preview-panel">
+    <div class="qr-canvas-wrap" id="qr-wrap">
+      <canvas id="qr-canvas" width="400" height="400"></canvas>
+    </div>
+    <div class="download-bar">
+      <button class="btn-download btn-primary" onclick="downloadQR('png')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        PNG
+      </button>
+      <button class="btn-download btn-secondary" onclick="downloadQR('svg')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        SVG
+      </button>
+    </div>
+  </main>
+</div>
+
+<script>
+// ─── QR Matrix Generator (using qrcode.js internals) ───
+function getQRMatrix(text, ecLevel) {
+  const ecMap = { L: 1, M: 0, Q: 3, H: 2 };
+  const qr = new QRCode(document.createElement('div'), {
+    text: text || ' ',
+    width: 256,
+    height: 256,
+    correctLevel: ecMap[ecLevel] ?? 0,
+  });
+  // Extract modules from internal model
+  const cells = qr._oQRCode;
+  const count = cells.getModuleCount();
+  const matrix = [];
+  for (let r = 0; r < count; r++) {
+    const row = [];
+    for (let c = 0; c < count; c++) {
+      row.push(cells.isDark(r, c));
+    }
+    matrix.push(row);
+  }
+  return { matrix, count };
+}
+
+// ─── State ───
+let logoImage = null;
+let state = {};
+
+function readState() {
+  return {
+    text: document.getElementById('qr-text').value || ' ',
+    ecLevel: document.getElementById('ec-level').value,
+    dotShape: document.querySelector('#dot-shape-options .shape-btn.active')?.dataset.shape || 'square',
+    fgColor: document.getElementById('fg-color').value,
+    bgColor: document.getElementById('bg-color').value,
+    useGradient: document.getElementById('use-gradient').checked,
+    gradStart: document.getElementById('grad-start').value,
+    gradEnd: document.getElementById('grad-end').value,
+    gradAngle: +document.getElementById('grad-angle').value,
+    useFinderColor: document.getElementById('toggle-finder-color').classList.contains('active'),
+    finderOuterColor: document.getElementById('finder-outer-color').value,
+    finderInnerColor: document.getElementById('finder-inner-color').value,
+    finderOuterShape: document.querySelector('#finder-outer-shape .shape-btn.active')?.dataset.shape || 'square',
+    finderInnerShape: document.querySelector('#finder-inner-shape .shape-btn.active')?.dataset.shape || 'square',
+    size: +document.getElementById('qr-size').value,
+    margin: +document.getElementById('qr-margin').value,
+    logoSize: +document.getElementById('logo-size').value,
+    logoPadding: +document.getElementById('logo-padding').value,
+    logoRadius: +document.getElementById('logo-radius').value,
+    logoBgTransparent: document.getElementById('logo-bg-transparent').checked,
+  };
+}
+
+// ─── Finder pattern detection ───
+function isFinderPattern(r, c, count) {
+  // Top-left, top-right, bottom-left finder patterns (7x7)
+  const positions = [
+    [0, 0],
+    [0, count - 7],
+    [count - 7, 0],
+  ];
+  for (const [pr, pc] of positions) {
+    if (r >= pr && r < pr + 7 && c >= pc && c < pc + 7) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function getFinderZone(r, c, count) {
+  const positions = [
+    [0, 0],
+    [0, count - 7],
+    [count - 7, 0],
+  ];
+  for (const [pr, pc] of positions) {
+    if (r >= pr && r < pr + 7 && c >= pc && c < pc + 7) {
+      const lr = r - pr, lc = c - pc;
+      // outer ring
+      if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return 'outer';
+      // separator
+      if (lr === 1 || lr === 5 || lc === 1 || lc === 5) return 'separator';
+      // inner
+      return 'inner';
+    }
+  }
+  return null;
+}
+
+// ─── Draw module shape ───
+function drawModule(ctx, cx, cy, size, shape) {
+  const half = size / 2;
+  switch (shape) {
+    case 'circle':
+      ctx.beginPath();
+      ctx.arc(cx, cy, half * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'rounded':
+      const r = size * 0.3;
+      const x = cx - half, y = cy - half;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + size - r, y);
+      ctx.quadraticCurveTo(x + size, y, x + size, y + r);
+      ctx.lineTo(x + size, y + size - r);
+      ctx.quadraticCurveTo(x + size, y + size, x + size - r, y + size);
+      ctx.lineTo(x + r, y + size);
+      ctx.quadraticCurveTo(x, y + size, x, y + size - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.fill();
+      break;
+    case 'diamond':
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - half * 0.85);
+      ctx.lineTo(cx + half * 0.85, cy);
+      ctx.lineTo(cx, cy + half * 0.85);
+      ctx.lineTo(cx - half * 0.85, cy);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    case 'star': {
+      const spikes = 4;
+      const outerR = half * 0.9;
+      const innerR = half * 0.4;
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const radius = i % 2 === 0 ? outerR : innerR;
+        const angle = (Math.PI * i) / spikes - Math.PI / 2;
+        const px = cx + Math.cos(angle) * radius;
+        const py = cy + Math.sin(angle) * radius;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'hexagon': {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i - Math.PI / 6;
+        const px = cx + Math.cos(angle) * half * 0.9;
+        const py = cy + Math.sin(angle) * half * 0.9;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    default: // square
+      ctx.fillRect(cx - half * 0.9, cy - half * 0.9, size * 0.9, size * 0.9);
+  }
+}
+
+// ─── Draw finder pattern ───
+function drawFinderPattern(ctx, x, y, cellSize, outerShape, innerShape, outerColor, innerColor, bgColor) {
+  const s7 = cellSize * 7;
+  const s5 = cellSize * 5;
+  const s3 = cellSize * 3;
+
+  // Outer
+  ctx.fillStyle = outerColor;
+  drawFinderRect(ctx, x, y, s7, s7, outerShape);
+
+  // White gap
+  ctx.fillStyle = bgColor;
+  drawFinderRect(ctx, x + cellSize, y + cellSize, s5, s5, outerShape);
+
+  // Inner
+  ctx.fillStyle = innerColor;
+  drawFinderRect(ctx, x + cellSize * 2, y + cellSize * 2, s3, s3, innerShape);
+}
+
+function drawFinderRect(ctx, x, y, w, h, shape) {
+  switch (shape) {
+    case 'circle':
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'rounded': {
+      const r = w * 0.25;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.fill();
+      break;
+    }
+    default:
+      ctx.fillRect(x, y, w, h);
+  }
+}
+
+// ─── Render QR ───
+function renderQR() {
+  const s = readState();
+  state = s;
+
+  try {
+    var { matrix, count } = getQRMatrix(s.text, s.ecLevel);
+  } catch (e) {
+    return;
+  }
+
+  const canvas = document.getElementById('qr-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = s.size;
+  canvas.height = s.size;
+
+  const totalCells = count + s.margin * 2;
+  const cellSize = s.size / totalCells;
+  const offset = s.margin * cellSize;
+
+  // Background
+  ctx.fillStyle = s.bgColor;
+  ctx.fillRect(0, 0, s.size, s.size);
+
+  // Create gradient if needed
+  let moduleFill;
+  if (s.useGradient) {
+    const angle = (s.gradAngle * Math.PI) / 180;
+    const dx = Math.cos(angle) * s.size / 2;
+    const dy = Math.sin(angle) * s.size / 2;
+    const grad = ctx.createLinearGradient(
+      s.size / 2 - dx, s.size / 2 - dy,
+      s.size / 2 + dx, s.size / 2 + dy
+    );
+    grad.addColorStop(0, s.gradStart);
+    grad.addColorStop(1, s.gradEnd);
+    moduleFill = grad;
+  } else {
+    moduleFill = s.fgColor;
+  }
+
+  // Finder pattern positions
+  const finderPositions = [
+    [0, 0],
+    [0, count - 7],
+    [count - 7, 0],
+  ];
+
+  // Logo exclusion zone
+  let logoClearZone = null;
+  if (logoImage) {
+    const logoModules = Math.ceil(count * (s.logoSize / 100));
+    const startM = Math.floor((count - logoModules) / 2);
+    const endM = startM + logoModules;
+    logoClearZone = { start: startM, end: endM };
+  }
+
+  // Draw data modules
+  ctx.fillStyle = moduleFill;
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (isFinderPattern(r, c, count)) continue;
+      if (logoClearZone && r >= logoClearZone.start && r < logoClearZone.end && c >= logoClearZone.start && c < logoClearZone.end) continue;
+      if (!matrix[r][c]) continue;
+
+      const cx = offset + c * cellSize + cellSize / 2;
+      const cy = offset + r * cellSize + cellSize / 2;
+
+      ctx.fillStyle = moduleFill;
+      drawModule(ctx, cx, cy, cellSize, s.dotShape);
+    }
+  }
+
+  // Draw finder patterns
+  const outerColor = s.useFinderColor ? s.finderOuterColor : (s.useGradient ? s.gradStart : s.fgColor);
+  const innerColor = s.useFinderColor ? s.finderInnerColor : (s.useGradient ? s.gradEnd : s.fgColor);
+
+  for (const [pr, pc] of finderPositions) {
+    drawFinderPattern(
+      ctx,
+      offset + pc * cellSize,
+      offset + pr * cellSize,
+      cellSize,
+      s.finderOuterShape,
+      s.finderInnerShape,
+      outerColor,
+      innerColor,
+      s.bgColor
+    );
+  }
+
+  // Draw logo
+  if (logoImage) {
+    const logoPixelSize = s.size * (s.logoSize / 100);
+    const lx = (s.size - logoPixelSize) / 2;
+    const ly = (s.size - logoPixelSize) / 2;
+
+    if (!s.logoBgTransparent) {
+      const pad = s.logoPadding;
+      ctx.fillStyle = s.bgColor;
+      const rr = s.logoRadius + pad * 0.5;
+      roundRect(ctx, lx - pad, ly - pad, logoPixelSize + pad * 2, logoPixelSize + pad * 2, rr);
+      ctx.fill();
+    }
+
+    ctx.save();
+    if (s.logoRadius > 0) {
+      roundRect(ctx, lx, ly, logoPixelSize, logoPixelSize, s.logoRadius);
+      ctx.clip();
+    }
+    ctx.drawImage(logoImage, lx, ly, logoPixelSize, logoPixelSize);
+    ctx.restore();
+  }
+
+  // Update wrap bg
+  document.getElementById('qr-wrap').style.background = s.bgColor;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ─── Download ───
+function downloadQR(format) {
+  const canvas = document.getElementById('qr-canvas');
+  if (format === 'png') {
+    const link = document.createElement('a');
+    link.download = 'qrcode.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } else {
+    // Re-render to SVG
+    const svgStr = generateSVG();
+    const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+    const link = document.createElement('a');
+    link.download = 'qrcode.svg';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+  }
+}
+
+function generateSVG() {
+  const s = state;
+  try {
+    var { matrix, count } = getQRMatrix(s.text, s.ecLevel);
+  } catch { return ''; }
+
+  const totalCells = count + s.margin * 2;
+  const cellSize = s.size / totalCells;
+  const offset = s.margin * cellSize;
+  let parts = [];
+
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${s.size}" height="${s.size}" viewBox="0 0 ${s.size} ${s.size}">`);
+  parts.push(`<rect width="${s.size}" height="${s.size}" fill="${s.bgColor}"/>`);
+
+  if (s.useGradient) {
+    const angle = (s.gradAngle * Math.PI) / 180;
+    const x1 = 50 - 50 * Math.cos(angle);
+    const y1 = 50 - 50 * Math.sin(angle);
+    const x2 = 50 + 50 * Math.cos(angle);
+    const y2 = 50 + 50 * Math.sin(angle);
+    parts.push(`<defs><linearGradient id="qrg" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%"><stop offset="0%" stop-color="${s.gradStart}"/><stop offset="100%" stop-color="${s.gradEnd}"/></linearGradient></defs>`);
+  }
+
+  const fillAttr = s.useGradient ? 'url(#qrg)' : s.fgColor;
+
+  let logoClearZone = null;
+  if (logoImage) {
+    const logoModules = Math.ceil(count * (s.logoSize / 100));
+    const startM = Math.floor((count - logoModules) / 2);
+    logoClearZone = { start: startM, end: startM + logoModules };
+  }
+
+  // Data modules
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (isFinderPattern(r, c, count)) continue;
+      if (logoClearZone && r >= logoClearZone.start && r < logoClearZone.end && c >= logoClearZone.start && c < logoClearZone.end) continue;
+      if (!matrix[r][c]) continue;
+
+      const cx = offset + c * cellSize + cellSize / 2;
+      const cy = offset + r * cellSize + cellSize / 2;
+      const sz = cellSize * 0.9;
+      const half = sz / 2;
+
+      switch (s.dotShape) {
+        case 'circle':
+          parts.push(`<circle cx="${cx}" cy="${cy}" r="${half}" fill="${fillAttr}"/>`);
+          break;
+        case 'rounded':
+          parts.push(`<rect x="${cx-half}" y="${cy-half}" width="${sz}" height="${sz}" rx="${sz*0.3}" fill="${fillAttr}"/>`);
+          break;
+        case 'diamond':
+          parts.push(`<rect x="${cx-half*0.85}" y="${cy-half*0.85}" width="${sz*0.85}" height="${sz*0.85}" rx="1" fill="${fillAttr}" transform="rotate(45 ${cx} ${cy})"/>`);
+          break;
+        default:
+          parts.push(`<rect x="${cx-half}" y="${cy-half}" width="${sz}" height="${sz}" fill="${fillAttr}"/>`);
+      }
+    }
+  }
+
+  // Finder patterns (simplified for SVG)
+  const outerColor = s.useFinderColor ? s.finderOuterColor : (s.useGradient ? s.gradStart : s.fgColor);
+  const innerColor = s.useFinderColor ? s.finderInnerColor : (s.useGradient ? s.gradEnd : s.fgColor);
+  const finderPositions = [[0,0],[0,count-7],[count-7,0]];
+
+  for (const [pr, pc] of finderPositions) {
+    const fx = offset + pc * cellSize;
+    const fy = offset + pr * cellSize;
+    const s7 = cellSize * 7, s5 = cellSize * 5, s3 = cellSize * 3;
+    const rOuter = s.finderOuterShape === 'rounded' ? s7 * 0.25 : 0;
+    const rInner = s.finderInnerShape === 'rounded' ? s3 * 0.25 : 0;
+
+    if (s.finderOuterShape === 'circle') {
+      parts.push(`<circle cx="${fx+s7/2}" cy="${fy+s7/2}" r="${s7/2}" fill="${outerColor}"/>`);
+      parts.push(`<circle cx="${fx+s7/2}" cy="${fy+s7/2}" r="${s5/2}" fill="${s.bgColor}"/>`);
+    } else {
+      parts.push(`<rect x="${fx}" y="${fy}" width="${s7}" height="${s7}" rx="${rOuter}" fill="${outerColor}"/>`);
+      parts.push(`<rect x="${fx+cellSize}" y="${fy+cellSize}" width="${s5}" height="${s5}" rx="${rOuter*0.7}" fill="${s.bgColor}"/>`);
+    }
+    if (s.finderInnerShape === 'circle') {
+      parts.push(`<circle cx="${fx+s7/2}" cy="${fy+s7/2}" r="${s3/2}" fill="${innerColor}"/>`);
+    } else {
+      parts.push(`<rect x="${fx+cellSize*2}" y="${fy+cellSize*2}" width="${s3}" height="${s3}" rx="${rInner}" fill="${innerColor}"/>`);
+    }
+  }
+
+  parts.push('</svg>');
+  return parts.join('\n');
+}
+
+// ─── Event wiring ───
+function initEvents() {
+  // Text + EC
+  document.getElementById('qr-text').addEventListener('input', debounce(renderQR, 200));
+  document.getElementById('ec-level').addEventListener('change', renderQR);
+
+  // Shape buttons
+  document.querySelectorAll('#dot-shape-options .shape-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#dot-shape-options .shape-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderQR();
+    });
+  });
+
+  ['finder-outer-shape', 'finder-inner-shape'].forEach(id => {
+    document.querySelectorAll(`#${id} .shape-btn`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll(`#${id} .shape-btn`).forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderQR();
+      });
+    });
+  });
+
+  // Colors
+  const colorInputs = [
+    ['fg-color', 'fg-hex'],
+    ['bg-color', 'bg-hex'],
+    ['grad-start', 'grad-start-hex'],
+    ['grad-end', 'grad-end-hex'],
+    ['finder-outer-color', 'finder-outer-hex'],
+    ['finder-inner-color', 'finder-inner-hex'],
+  ];
+
+  colorInputs.forEach(([inputId, hexId]) => {
+    const input = document.getElementById(inputId);
+    const hex = document.getElementById(hexId);
+    input.addEventListener('input', () => {
+      hex.textContent = input.value;
+      renderQR();
+    });
+  });
+
+  // Gradient toggle
+  document.getElementById('use-gradient').addEventListener('change', (e) => {
+    document.getElementById('gradient-opts').style.display = e.target.checked ? 'block' : 'none';
+    renderQR();
+  });
+
+  // Gradient angle
+  const gradAngle = document.getElementById('grad-angle');
+  gradAngle.addEventListener('input', () => {
+    document.getElementById('grad-angle-val').textContent = gradAngle.value + '°';
+    renderQR();
+  });
+
+  // Finder color toggle
+  document.getElementById('toggle-finder-color').addEventListener('click', function() {
+    this.classList.toggle('active');
+    document.getElementById('finder-color-opts').style.display = this.classList.contains('active') ? 'block' : 'none';
+    renderQR();
+  });
+
+  // Range sliders
+  const ranges = [
+    ['qr-size', 'qr-size-val', ''],
+    ['qr-margin', 'qr-margin-val', ''],
+    ['logo-size', 'logo-size-val', '%'],
+    ['logo-padding', 'logo-padding-val', ''],
+    ['logo-radius', 'logo-radius-val', ''],
+  ];
+
+  ranges.forEach(([inputId, valId, suffix]) => {
+    const input = document.getElementById(inputId);
+    input.addEventListener('input', () => {
+      document.getElementById(valId).textContent = input.value + suffix;
+      renderQR();
+    });
+  });
+
+  // Logo bg transparent
+  document.getElementById('logo-bg-transparent').addEventListener('change', renderQR);
+
+  // Image upload
+  const uploadZone = document.getElementById('upload-zone');
+  const logoInput = document.getElementById('logo-input');
+
+  uploadZone.addEventListener('click', () => logoInput.click());
+  uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.style.borderColor = 'var(--accent)'; });
+  uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = ''; });
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.style.borderColor = '';
+    if (e.dataTransfer.files.length) loadLogo(e.dataTransfer.files[0]);
+  });
+
+  logoInput.addEventListener('change', (e) => {
+    if (e.target.files.length) loadLogo(e.target.files[0]);
+  });
+}
+
+function loadLogo(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      logoImage = img;
+      updateUploadZone();
+      // Auto set to high error correction
+      document.getElementById('ec-level').value = 'H';
+      renderQR();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateUploadZone() {
+  const zone = document.getElementById('upload-zone');
+  if (logoImage) {
+    zone.classList.add('has-image');
+    zone.innerHTML = `
+      <button class="remove-btn" onclick="event.stopPropagation(); removeLogo();">×</button>
+      <img src="${logoImage.src}" class="preview-thumb" alt="Logo">
+      <p>Clique para trocar</p>
+      <input type="file" id="logo-input" accept="image/*">
+    `;
+    document.getElementById('logo-input').addEventListener('change', (e) => {
+      if (e.target.files.length) loadLogo(e.target.files[0]);
+    });
+  } else {
+    zone.classList.remove('has-image');
+    zone.innerHTML = `
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <p>Clique ou arraste uma imagem</p>
+      <input type="file" id="logo-input" accept="image/*">
+    `;
+    document.getElementById('logo-input').addEventListener('change', (e) => {
+      if (e.target.files.length) loadLogo(e.target.files[0]);
+    });
+  }
+}
+
+function removeLogo() {
+  logoImage = null;
+  updateUploadZone();
+  renderQR();
+}
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+// ─── Init ───
+initEvents();
+renderQR();
+</script>
+</body>
+</html>
